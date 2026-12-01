@@ -263,12 +263,12 @@ const TRIPS = [];
 // まわりの人の釣果・聞いた話
 const INFO = RECS.filter(r => r.o && r.o.length).map(r => ({s: r.s, sp: r.o, months: r.hm ? r.hm : (r.d ? [monthOf(r)] : null)}));
 
-// 魚の一覧（自分で釣った回数＋情報の数が2以上）
+// 魚の一覧（自分で釣った記録がある魚種はすべて表示）
 const SPECIES = (() => {
   const n = {}, caught = {};
   for (const t of TRIPS) for (const [sp, v] of Object.entries(t.c)) if (v > 0) { n[sp] = (n[sp] || 0) + 1; caught[sp] = (caught[sp] || 0) + 1; }
   for (const i of INFO) for (const sp of i.sp) n[sp] = (n[sp] || 0) + 1;
-  return Object.keys(n).filter(sp => n[sp] >= 2 && caught[sp]).sort((a, b) => (caught[b] || 0) - (caught[a] || 0) || n[b] - n[a]);
+  return Object.keys(n).filter(sp => caught[sp]).sort((a, b) => (caught[b] || 0) - (caught[a] || 0) || n[b] - n[a]);
 })();
 
 const state = {m: new Date().getMonth() + 1, near: true, sp: 'all', sort: 'rank', sel: null, more: false};
