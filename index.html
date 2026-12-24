@@ -1,10 +1,13 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <!DOCTYPE html>
-<html lang="ja">
-<head>
-  <!-- ここにコピーしたGoogleタグを貼り付け -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#1c5cab">
+  <title>釣りポイント帳</title>
+
+  <!-- Google Tag Manager -->
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-N7SGSTDP"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
@@ -12,45 +15,38 @@
     gtag('js', new Date());
   </script>
 
-  <meta charset="UTF-8">
-  <title>...</title>
-</head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#1c5cab">
-<title>釣りポイント帳</title>
-<link rel="icon" type="image/png" href="icon.png">
-<link rel="apple-touch-icon" href="icon.png">
-<link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-<style>:root{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
-<style>
-/* レイアウト: 上に条件（月・魚）、その下に候補の一覧→位置関係→魚と月のカレンダー→全記録。1カラム、最大幅1040px */
-:root{
-  --bg:#eef2f5; --surface:#fbfcfc; --ink:#0f2230; --ink2:#4a5d6a; --muted:#73838e; --line:#d5dde3;
-  --accent:#1c5cab; --accent-ink:#ffffff; --chip:#e1e9ef; --sel:#fff3cf;
-  --h0:#e6ecf0; --h1:#cde2fb; --h2:#9ec5f4; --h3:#5598e7; --h4:#256abf; --h5:#104281;
-  --t1:#0f2230; --t2:#0f2230; --t3:#0f2230; --t4:#ffffff; --t5:#ffffff;
-  --font:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <style>:root{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+  <style>
+  /* レイアウト: 上に条件（月・魚）、その下に候補の一覧→位置関係→魚と月のカレンダー→全記録。1カラム、最大幅1040px */
+  :root{
+    --bg:#eef2f5; --surface:#fbfcfc; --ink:#0f2230; --ink2:#4a5d6a; --muted:#73838e; --line:#d5dde3;
+    --accent:#1c5cab; --accent-ink:#ffffff; --chip:#e1e9ef; --sel:#fff3cf;
+    --h0:#e6ecf0; --h1:#cde2fb; --h2:#9ec5f4; --h3:#5598e7; --h4:#256abf; --h5:#104281;
+    --t1:#0f2230; --t2:#0f2230; --t3:#0f2230; --t4:#ffffff; --t5:#ffffff;
+    --font:"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#0e1a22; --surface:#15252f; --ink:#e6eef2; --ink2:#b3c2cb; --muted:#8597a2; --line:#2a3d49;
+      --accent:#6da7ec; --accent-ink:#0b1720; --chip:#203441; --sel:#2a3f58;
+      --h0:#1c2e3a; --h1:#0d366b; --h2:#184f95; --h3:#256abf; --h4:#5598e7; --h5:#9ec5f4;
+      --t1:#e6eef2; --t2:#e6eef2; --t3:#ffffff; --t4:#0b1720; --t5:#0b1720;
+      color-scheme:dark;
+    }
+  }
+  :root[data-theme="dark"]{
     --bg:#0e1a22; --surface:#15252f; --ink:#e6eef2; --ink2:#b3c2cb; --muted:#8597a2; --line:#2a3d49;
     --accent:#6da7ec; --accent-ink:#0b1720; --chip:#203441; --sel:#2a3f58;
     --h0:#1c2e3a; --h1:#0d366b; --h2:#184f95; --h3:#256abf; --h4:#5598e7; --h5:#9ec5f4;
     --t1:#e6eef2; --t2:#e6eef2; --t3:#ffffff; --t4:#0b1720; --t5:#0b1720;
     color-scheme:dark;
   }
-}
-:root[data-theme="dark"]{
-  --bg:#0e1a22; --surface:#15252f; --ink:#e6eef2; --ink2:#b3c2cb; --muted:#8597a2; --line:#2a3d49;
-  --accent:#6da7ec; --accent-ink:#0b1720; --chip:#203441; --sel:#2a3f58;
-  --h0:#1c2e3a; --h1:#0d366b; --h2:#184f95; --h3:#256abf; --h4:#5598e7; --h5:#9ec5f4;
-  --t1:#e6eef2; --t2:#e6eef2; --t3:#ffffff; --t4:#0b1720; --t5:#0b1720;
-  color-scheme:dark;
-}
+
 body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.65;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
 .wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
@@ -134,8 +130,28 @@ details summary{cursor:pointer;color:var(--accent);font-size:14px}
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]) .leaflet-tile-pane{filter:brightness(.82) contrast(1.08) hue-rotate(180deg) invert(1)}
 }
+    
 :root[data-theme="dark"] .leaflet-tile-pane{filter:brightness(.82) contrast(1.08) hue-rotate(180deg) invert(1)}
 .cap{color:var(--ink2);font-size:13px;margin-top:8px}
+
+  /* 海況パネル用CSS */
+  .sea-box{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+  .sea-head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+  .sea-pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+  .sea-pick select{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+  .sea-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+  .sea-card{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}
+  .sea-card .k{font-size:12px;color:var(--ink2)}
+  .sea-card .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
+  .sea-card .s{font-size:12px;color:var(--muted)}
+  .sea-chart-wrap{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}
+  #sea-chart{display:block;width:100%;height:190px}
+  .sea-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+  .sea-table{width:100%;border-collapse:collapse;font-size:13px;min-width:540px}
+  .sea-table th,.sea-table td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .sea-table th{color:var(--ink2);font-weight:500;background:var(--bg)}
+  </style>
+</head>
 
 #heat{border-collapse:separate;border-spacing:2px;min-width:640px;width:100%;padding:10px}
 #heat th{font-weight:500;font-size:13px;color:var(--ink2);text-align:center;font-variant-numeric:tabular-nums}
@@ -211,7 +227,29 @@ footer ul{margin:6px 0 0;padding-left:1.2em}
     <div class="map-box"><div id="map" role="region" aria-label="釣り場の地図"></div></div>
     <p class="cap">OpenStreetMapの地図上に、各ポイントの緯度・経度からピンを表示しています。小さい灰色の点は、この条件では記録のない場所です。</p>
   </section>
-
+<section aria-labelledby="h-sea">
+    <div class="sechead">
+      <div><h2 id="h-sea">潮位・風速（選択中の場所）</h2><p id="sea-sub">場所を選ぶと現在の風速・風向と潮位推移を表示します。</p></div>
+      <div class="sea-pick">
+        <label for="sea-spot">場所</label>
+        <select id="sea-spot"></select>
+        <button type="button" class="chip" id="sea-refresh">更新</button>
+      </div>
+    </div>
+    <div class="sea-box" id="sea-panel">
+      <div class="sea-cards" id="sea-cards">
+        <div class="sea-card"><div class="k">風速 / 風向</div><div class="v">—</div><div class="s">未取得</div></div>
+        <div class="sea-card"><div class="k">潮位（MSL）</div><div class="v">—</div><div class="s">未取得</div></div>
+        <div class="sea-card"><div class="k">次のピーク目安</div><div class="v">—</div><div class="s">24時間内</div></div>
+        <div class="sea-card"><div class="k">気温</div><div class="v">—</div><div class="s">地上2m</div></div>
+      </div>
+      <div class="sea-chart-wrap">
+        <canvas id="sea-chart" height="190" aria-label="24時間潮位グラフ"></canvas>
+      </div>
+      <div class="sea-scroll"><table class="sea-table" id="sea-table"></table></div>
+      <p class="cap" id="sea-note">データ取得元: Open-Meteo（Forecast / Marine API）。内湾や港湾では基準面・地形により実測潮位とズレることがあります。</p>
+    </div>
+  </section>
   <section aria-labelledby="h-heat">
     <div class="sechead"><div><h2 id="h-heat">魚と月のカレンダー</h2><p>全部の場所を合わせた、自分で釣った匹数です。マスを押すと、その月と魚で候補を絞ります。</p></div></div>
     <div class="scroll"><table id="heat"></table></div>
@@ -519,13 +557,284 @@ document.addEventListener('click', e => {
   if (e.target.id === 'more') { state.more = !state.more; render(); return; }
 });
 function pick(k) {
-  state.sel = k; state.more = true; render();
+state.sel = k; state.more = true; render();
   const el = document.getElementById('spot-' + k);
   if (el) el.scrollIntoView({block: 'center'});
+  if (typeof window.selectSeaSpot === 'function') window.selectSeaSpot(k, false);
 }
 $('#near').addEventListener('change', e => { state.near = e.target.checked; state.sel = null; render(); });
 $('#sort').addEventListener('change', e => { state.sort = e.target.value; save(); render(); });
 start();
+</script>
+  <script>
+(() => {
+  const seaSelect = document.querySelector('#sea-spot');
+  const seaCards = document.querySelector('#sea-cards');
+  const seaTable = document.querySelector('#sea-table');
+  const seaSub = document.querySelector('#sea-sub');
+  const seaRefresh = document.querySelector('#sea-refresh');
+  if (!seaSelect || !seaCards || !seaTable || typeof SPOTS === 'undefined' || typeof SP === 'undefined') return;
+
+  const TTL_MS = 15 * 60 * 1000;
+  const DIRS = ['北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'];
+  const degToDir = deg => deg == null ? '—' : DIRS[Math.round(((deg % 360) + 360) % 360 / 22.5) % 16];
+
+  // 釣り場セレクトを初期化
+  seaSelect.innerHTML = SPOTS.map(s =>
+    `<option value="${esc(s.k)}">${esc(s.n)}（${esc(s.a)}）</option>`
+  ).join('');
+
+  async function fetchJsonWithCache(cacheKey, url, force = false) {
+    if (!force) {
+      try {
+        const raw = localStorage.getItem(cacheKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Date.now() - parsed.ts < TTL_MS) return parsed.data;
+        }
+      } catch (e) {}
+    }
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    try { localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data })); } catch (e) {}
+    return data;
+  }
+
+  function findExtrema(times, heights) {
+    const out = [];
+    for (let i = 1; i < heights.length - 1; i++) {
+      const prev = heights[i - 1], cur = heights[i], next = heights[i + 1];
+      if (prev == null || cur == null || next == null) continue;
+      if (cur > prev && cur >= next) out.push({ t: times[i], h: cur, kind: '満潮寄り' });
+      else if (cur < prev && cur <= next) out.push({ t: times[i], h: cur, kind: '干潮寄り' });
+    }
+    return out;
+  }
+
+  function drawTideChart(times, heights, nowIso) {
+    const canvas = document.querySelector('#sea-chart');
+    if (!canvas || !times.length) return;
+
+    const dpr = window.devicePixelRatio || 1;
+    const cssW = canvas.clientWidth || 640;
+    const cssH = canvas.clientHeight || 190;
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    const cs = getComputedStyle(document.documentElement);
+    const accent = cs.getPropertyValue('--accent').trim() || '#1c5cab';
+    const line = cs.getPropertyValue('--line').trim() || '#d5dde3';
+    const ink2 = cs.getPropertyValue('--ink2').trim() || '#4a5d6a';
+
+    const valid = heights.filter(v => v != null);
+    if (!valid.length) return;
+
+    const pad = { top: 16, right: 14, bottom: 26, left: 46 };
+    const plotW = cssW - pad.left - pad.right;
+    const plotH = cssH - pad.top - pad.bottom;
+
+    let minV = Math.min(...valid);
+    let maxV = Math.max(...valid);
+    if (maxV - minV < 0.2) { minV -= 0.1; maxV += 0.1; }
+    const margin = (maxV - minV) * 0.12;
+    minV -= margin;
+    maxV += margin;
+
+    const xAt = i => pad.left + (times.length === 1 ? 0 : (i / (times.length - 1)) * plotW);
+    const yAt = v => pad.top + (1 - (v - minV) / (maxV - minV)) * plotH;
+
+    // 横グリッドとY軸メモリ
+    ctx.strokeStyle = line;
+    ctx.fillStyle = ink2;
+    ctx.font = '11px sans-serif';
+    ctx.lineWidth = 1;
+    for (let g = 0; g <= 3; g++) {
+      const val = minV + ((maxV - minV) * g) / 3;
+      const y = yAt(val);
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y);
+      ctx.lineTo(cssW - pad.right, y);
+      ctx.stroke();
+      ctx.fillText(val.toFixed(2) + 'm', 4, y + 3);
+    }
+
+    // 潮位曲線＋塗りつぶし
+    ctx.beginPath();
+    let started = false;
+    heights.forEach((h, i) => {
+      if (h == null) return;
+      const x = xAt(i), y = yAt(h);
+      if (!started) { ctx.moveTo(x, y); started = true; }
+      else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    const firstValidIdx = heights.findIndex(v => v != null);
+    const lastValidIdx = heights.reduce((acc, v, i) => (v != null ? i : acc), -1);
+    if (firstValidIdx >= 0 && lastValidIdx >= firstValidIdx) {
+      ctx.lineTo(xAt(lastValidIdx), pad.top + plotH);
+      ctx.lineTo(xAt(firstValidIdx), pad.top + plotH);
+      ctx.closePath();
+      ctx.fillStyle = accent + '26';
+      ctx.fill();
+    }
+
+    // X軸ラベル（3時間おき）
+    ctx.fillStyle = ink2;
+    times.forEach((t, i) => {
+      if (i % 3 !== 0 && i !== times.length - 1) return;
+      const x = xAt(i);
+      ctx.fillText(t.slice(11, 16), x - 14, cssH - 7);
+    });
+
+    // 現在時刻の縦線
+    const nowIdx = times.findIndex(t => t >= nowIso);
+    if (nowIdx >= 0) {
+      const x = xAt(nowIdx);
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = ink2;
+      ctx.beginPath();
+      ctx.moveTo(x, pad.top);
+      ctx.lineTo(x, pad.top + plotH);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  let lastSpotKey = null;
+
+  async function loadSea(spotKey, force = false) {
+    const spot = SP[spotKey] || SPOTS[0];
+    if (!spot) return;
+    lastSpotKey = spot.k;
+    seaSelect.value = spot.k;
+    seaSub.textContent = `${spot.n}（${spot.lat.toFixed(4)}, ${spot.lon.toFixed(4)}）の海況を取得中…`;
+
+    const weatherUrl =
+      `https://api.open-meteo.com/v1/forecast?latitude=${spot.lat}&longitude=${spot.lon}` +
+      `&current=temperature_2m,wind_speed_10m,wind_direction_10m` +
+      `&hourly=temperature_2m,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&forecast_days=2&timezone=Asia%2FTokyo`;
+    const marineUrl =
+      `https://marine-api.open-meteo.com/v1/marine?latitude=${spot.lat}&longitude=${spot.lon}` +
+      `&hourly=sea_level_height_msl&forecast_days=2&timezone=Asia%2FTokyo`;
+
+    try {
+      const [w, m] = await Promise.all([
+        fetchJsonWithCache(`sea-w-${spot.k}`, weatherUrl, force),
+        fetchJsonWithCache(`sea-m-${spot.k}`, marineUrl, force),
+      ]);
+
+      const nowIso = w.current?.time || '';
+      const wTimes = w.hourly?.time || [];
+      const startIdx = Math.max(0, wTimes.findIndex(t => t >= nowIso));
+      const mTimes = m.hourly?.time || [];
+      const mMap = new Map(mTimes.map((t, i) => [t, m.hourly?.sea_level_height_msl?.[i]]));
+
+      const sliceTimes = wTimes.slice(startIdx, startIdx + 24);
+      const sliceHeights = sliceTimes.map(t => mMap.get(t) ?? null);
+      const curWind = w.current?.wind_speed_10m;
+      const curDeg = w.current?.wind_direction_10m;
+      const curTemp = w.current?.temperature_2m;
+      const curLevel = mMap.get(nowIso) ?? sliceHeights[0];
+
+      const ext = findExtrema(sliceTimes, sliceHeights);
+      const nextExt = ext[0];
+
+      seaCards.innerHTML = `
+        <div class="sea-card">
+          <div class="k">風速 / 風向</div>
+          <div class="v">${curWind != null ? curWind.toFixed(1) + ' m/s' : '—'}</div>
+          <div class="s">${degToDir(curDeg)}（${curDeg != null ? Math.round(curDeg) + '°' : '—'}）</div>
+        </div>
+        <div class="sea-card">
+          <div class="k">潮位（MSL）</div>
+          <div class="v">${curLevel != null ? curLevel.toFixed(2) + ' m' : '—'}</div>
+          <div class="s">現在時刻目安</div>
+        </div>
+        <div class="sea-card">
+          <div class="k">次のピーク目安</div>
+          <div class="v">${nextExt ? nextExt.kind : '—'}</div>
+          <div class="s">${nextExt ? nextExt.t.slice(11, 16) + ' / ' + nextExt.h.toFixed(2) + 'm' : '24時間内'}</div>
+        </div>
+        <div class="sea-card">
+          <div class="k">気温</div>
+          <div class="v">${curTemp != null ? curTemp.toFixed(1) + ' ℃' : '—'}</div>
+          <div class="s">地上2m</div>
+        </div>
+      `;
+
+      const rows = sliceTimes.map((t, i) => {
+        const ws = w.hourly?.wind_speed_10m?.[startIdx + i];
+        const wd = w.hourly?.wind_direction_10m?.[startIdx + i];
+        const lv = sliceHeights[i];
+        return `<tr>
+          <td>${esc(t.replace('T', ' ').slice(5, 16))}</td>
+          <td>${ws != null ? ws.toFixed(1) + ' m/s' : '—'}</td>
+          <td>${degToDir(wd)}</td>
+          <td>${lv != null ? lv.toFixed(2) + ' m' : '—'}</td>
+        </tr>`;
+      }).join('');
+
+      seaTable.innerHTML = `
+        <thead><tr><th>時刻</th><th>風速</th><th>風向</th><th>潮位(MSL)</th></tr></thead>
+        <tbody>${rows}</tbody>
+      `;
+      seaSub.textContent = `${spot.n}（${spot.a}）｜更新: ${nowIso.replace('T', ' ') || '完了'}`;
+      drawTideChart(sliceTimes, sliceHeights, nowIso);
+    } catch (err) {
+      seaSub.textContent = `${spot.n} の海況取得に失敗しました（${err.message}）`;
+    }
+  }
+
+  seaSelect.addEventListener('change', () => loadSea(seaSelect.value));
+  seaRefresh.addEventListener('click', () => loadSea(seaSelect.value, true));
+
+  // 候補一覧・地図と連動させるための公開関数
+  window.selectSeaSpot = (spotKey, scroll = false) => {
+    if (!SP[spotKey]) return;
+    loadSea(spotKey);
+    if (scroll) document.querySelector('#h-sea')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  // 既存 #rank のクリックや state.sel 変化を拾う軽量フック
+  document.querySelector('#rank')?.addEventListener('click', () => {
+    setTimeout(() => {
+      const selKey = typeof state !== 'undefined' && state.sel;
+      if (selKey && SP[selKey] && selKey !== lastSpotKey) loadSea(selKey);
+    }, 0);
+  });
+
+  // 画面リサイズ時にグラフを再描画
+  window.addEventListener('resize', () => {
+    if (lastSpotKey) {
+      const raw = localStorage.getItem(`sea-w-${lastSpotKey}`);
+      const mRaw = localStorage.getItem(`sea-m-${lastSpotKey}`);
+      if (!raw || !mRaw) return;
+      try {
+        const w = JSON.parse(raw).data, m = JSON.parse(mRaw).data;
+        const nowIso = w.current?.time || '';
+        const wTimes = w.hourly?.time || [];
+        const startIdx = Math.max(0, wTimes.findIndex(t => t >= nowIso));
+        const mMap = new Map((m.hourly?.time || []).map((t, i) => [t, m.hourly?.sea_level_height_msl?.[i]]));
+        const sliceTimes = wTimes.slice(startIdx, startIdx + 24);
+        const sliceHeights = sliceTimes.map(t => mMap.get(t) ?? null);
+        drawTideChart(sliceTimes, sliceHeights, nowIso);
+      } catch (e) {}
+    }
+  });
+
+  // 初期表示
+  const initialKey = (typeof state !== 'undefined' && state.sel && SP[state.sel]) ? state.sel : SPOTS[0]?.k;
+  loadSea(initialKey);
+})();
 </script>
 </body>
 </html>
