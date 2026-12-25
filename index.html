@@ -228,25 +228,33 @@ footer ul{margin:6px 0 0;padding-left:1.2em}
   </section>
 <section aria-labelledby="h-sea">
     <div class="sechead">
-      <div><h2 id="h-sea">潮位・風速（選択中の場所）</h2><p id="sea-sub">場所を選ぶと現在の風速・風向と潮位推移を表示します。</p></div>
+      <div>
+        <h2 id="h-sea">潮位・風速（選択中の場所・参考）</h2>
+        <p id="sea-sub">場所を選ぶと現在の風速・風向と潮位推移を表示します。</p>
+      </div>
       <div class="sea-pick">
         <label for="sea-spot">場所</label>
         <select id="sea-spot"></select>
         <button type="button" class="chip" id="sea-refresh">更新</button>
+        <a class="chip" id="sea-tide-link" href="https://tide.chowari.jp/" target="_blank" rel="noopener">潮見表を開く</a>
       </div>
     </div>
     <div class="sea-box" id="sea-panel">
       <div class="sea-cards" id="sea-cards">
         <div class="sea-card"><div class="k">風速 / 風向</div><div class="v">—</div><div class="s">未取得</div></div>
-        <div class="sea-card"><div class="k">潮位（MSL）</div><div class="v">—</div><div class="s">未取得</div></div>
-        <div class="sea-card"><div class="k">次のピーク目安</div><div class="v">—</div><div class="s">24時間内</div></div>
+        <div class="sea-card"><div class="k">潮位（MSL・参考）</div><div class="v">—</div><div class="s">未取得</div></div>
+        <div class="sea-card"><div class="k">モデル上の変化</div><div class="v">—</div><div class="s">24時間内</div></div>
         <div class="sea-card"><div class="k">気温</div><div class="v">—</div><div class="s">地上2m</div></div>
       </div>
       <div class="sea-chart-wrap">
-        <canvas id="sea-chart" height="190" aria-label="24時間潮位グラフ"></canvas>
+        <canvas id="sea-chart" height="190" aria-label="24時間潮位グラフ（モデル参考）"></canvas>
       </div>
       <div class="sea-scroll"><table class="sea-table" id="sea-table"></table></div>
-      <p class="cap" id="sea-note">データ取得元: Open-Meteo（Forecast / Marine API）。内湾や港湾では基準面・地形により実測潮位とズレることがあります。</p>
+      <p class="cap" id="sea-note">
+        データ取得元: Open-Meteo（モデル値・MSL基準）。瀬戸内海の内湾や港湾では、満潮・干潮の時刻や高さが実測・潮見表と大きくズレることがあります。正確な潮汐は外部の潮見表で確認してください。
+      </p>
+    </div>
+  </section>
     </div>
   </section>
   <section aria-labelledby="h-heat">
@@ -572,16 +580,23 @@ start();
   const seaTable = document.querySelector('#sea-table');
   const seaSub = document.querySelector('#sea-sub');
   const seaRefresh = document.querySelector('#sea-refresh');
+  const seaTideLink = document.querySelector('#sea-tide-link');
   if (!seaSelect || !seaCards || !seaTable || typeof SPOTS === 'undefined' || typeof SP === 'undefined') return;
 
   const TTL_MS = 15 * 60 * 1000;
   const DIRS = ['北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'];
   const degToDir = deg => deg == null ? '—' : DIRS[Math.round(((deg % 360) + 360) % 360 / 22.5) % 16];
 
-  // 釣り場セレクトを初期化
   seaSelect.innerHTML = SPOTS.map(s =>
     `<option value="${esc(s.k)}">${esc(s.n)}（${esc(s.a)}）</option>`
   ).join('');
+
+  function updateTideLink(spot) {
+    if (!seaTideLink || !spot) return;
+    const q = encodeURIComponent(`${spot.n} 潮見表`);
+    seaTideLink.href = `https://www.google.com/search?q=${q}`;
+    seaTideLink.textContent = `${spot.n.split('（')[0]}の潮見表を検索`;
+  }
 
   async function fetchJsonWithCache(cacheKey, url, force = false) {
     if (!force) {
@@ -600,13 +615,29 @@ start();
     return data;
   }
 
+  function sliceSeaSeries(w, m) {
+    const nowIso = w.current?.time || '';
+    const nowHourKey = nowIso.slice(0, 13);
+    const wTimes = w.hourly?.time || [];
+    let startIdx = nowHourKey ? wTimes.findIndex(t => t.slice(0, 13) >= nowHourKey) : 0;
+    if (startIdx < 0) startIdx = 0;
+
+    const mTimes = m.hourly?.time || [];
+    const mMap = new Map(mTimes.map((t, i) => [t, m.hourly?.sea_level_height_msl?.[i]]));
+    const sliceTimes = wTimes.slice(startIdx, startIdx + 24);
+    const sliceHeights = sliceTimes.map(t => mMap.get(t) ?? null);
+    const curLevel = mMap.get(nowIso) ?? mMap.get(`${nowHourKey}:00`) ?? sliceHeights.find(v => v != null) ?? null;
+
+    return { nowIso, startIdx, sliceTimes, sliceHeights, curLevel };
+  }
+
   function findExtrema(times, heights) {
     const out = [];
     for (let i = 1; i < heights.length - 1; i++) {
       const prev = heights[i - 1], cur = heights[i], next = heights[i + 1];
       if (prev == null || cur == null || next == null) continue;
-      if (cur > prev && cur >= next) out.push({ t: times[i], h: cur, kind: '満潮寄り' });
-      else if (cur < prev && cur <= next) out.push({ t: times[i], h: cur, kind: '干潮寄り' });
+      if (cur > prev && cur >= next) out.push({ t: times[i], h: cur, kind: '山（参考）' });
+      else if (cur < prev && cur <= next) out.push({ t: times[i], h: cur, kind: '谷（参考）' });
     }
     return out;
   }
@@ -633,7 +664,7 @@ start();
     const valid = heights.filter(v => v != null);
     if (!valid.length) return;
 
-    const pad = { top: 16, right: 14, bottom: 26, left: 46 };
+    const pad = { top: 16, right: 14, bottom: 26, left: 48 };
     const plotW = cssW - pad.left - pad.right;
     const plotH = cssH - pad.top - pad.bottom;
 
@@ -647,7 +678,6 @@ start();
     const xAt = i => pad.left + (times.length === 1 ? 0 : (i / (times.length - 1)) * plotW);
     const yAt = v => pad.top + (1 - (v - minV) / (maxV - minV)) * plotH;
 
-    // 横グリッドとY軸メモリ
     ctx.strokeStyle = line;
     ctx.fillStyle = ink2;
     ctx.font = '11px sans-serif';
@@ -662,7 +692,6 @@ start();
       ctx.fillText(val.toFixed(2) + 'm', 4, y + 3);
     }
 
-    // 潮位曲線＋塗りつぶし
     ctx.beginPath();
     let started = false;
     heights.forEach((h, i) => {
@@ -685,7 +714,6 @@ start();
       ctx.fill();
     }
 
-    // X軸ラベル（3時間おき）
     ctx.fillStyle = ink2;
     times.forEach((t, i) => {
       if (i % 3 !== 0 && i !== times.length - 1) return;
@@ -693,8 +721,8 @@ start();
       ctx.fillText(t.slice(11, 16), x - 14, cssH - 7);
     });
 
-    // 現在時刻の縦線
-    const nowIdx = times.findIndex(t => t >= nowIso);
+    const nowHourKey = nowIso.slice(0, 13);
+    const nowIdx = times.findIndex(t => t.slice(0, 13) >= nowHourKey);
     if (nowIdx >= 0) {
       const x = xAt(nowIdx);
       ctx.save();
@@ -715,6 +743,7 @@ start();
     if (!spot) return;
     lastSpotKey = spot.k;
     seaSelect.value = spot.k;
+    updateTideLink(spot);
     seaSub.textContent = `${spot.n}（${spot.lat.toFixed(4)}, ${spot.lon.toFixed(4)}）の海況を取得中…`;
 
     const weatherUrl =
@@ -731,21 +760,11 @@ start();
         fetchJsonWithCache(`sea-m-${spot.k}`, marineUrl, force),
       ]);
 
-      const nowIso = w.current?.time || '';
-      const wTimes = w.hourly?.time || [];
-      const startIdx = Math.max(0, wTimes.findIndex(t => t >= nowIso));
-      const mTimes = m.hourly?.time || [];
-      const mMap = new Map(mTimes.map((t, i) => [t, m.hourly?.sea_level_height_msl?.[i]]));
-
-      const sliceTimes = wTimes.slice(startIdx, startIdx + 24);
-      const sliceHeights = sliceTimes.map(t => mMap.get(t) ?? null);
+      const { nowIso, startIdx, sliceTimes, sliceHeights, curLevel } = sliceSeaSeries(w, m);
       const curWind = w.current?.wind_speed_10m;
       const curDeg = w.current?.wind_direction_10m;
       const curTemp = w.current?.temperature_2m;
-      const curLevel = mMap.get(nowIso) ?? sliceHeights[0];
-
-      const ext = findExtrema(sliceTimes, sliceHeights);
-      const nextExt = ext[0];
+      const nextExt = findExtrema(sliceTimes, sliceHeights)[0];
 
       seaCards.innerHTML = `
         <div class="sea-card">
@@ -754,12 +773,12 @@ start();
           <div class="s">${degToDir(curDeg)}（${curDeg != null ? Math.round(curDeg) + '°' : '—'}）</div>
         </div>
         <div class="sea-card">
-          <div class="k">潮位（MSL）</div>
+          <div class="k">潮位（MSL・参考）</div>
           <div class="v">${curLevel != null ? curLevel.toFixed(2) + ' m' : '—'}</div>
-          <div class="s">現在時刻目安</div>
+          <div class="s">モデル推定値</div>
         </div>
         <div class="sea-card">
-          <div class="k">次のピーク目安</div>
+          <div class="k">モデル上の変化</div>
           <div class="v">${nextExt ? nextExt.kind : '—'}</div>
           <div class="s">${nextExt ? nextExt.t.slice(11, 16) + ' / ' + nextExt.h.toFixed(2) + 'm' : '24時間内'}</div>
         </div>
@@ -783,7 +802,7 @@ start();
       }).join('');
 
       seaTable.innerHTML = `
-        <thead><tr><th>時刻</th><th>風速</th><th>風向</th><th>潮位(MSL)</th></tr></thead>
+        <thead><tr><th>時刻</th><th>風速</th><th>風向</th><th>潮位(MSL・参考)</th></tr></thead>
         <tbody>${rows}</tbody>
       `;
       seaSub.textContent = `${spot.n}（${spot.a}）｜更新: ${nowIso.replace('T', ' ') || '完了'}`;
@@ -796,14 +815,12 @@ start();
   seaSelect.addEventListener('change', () => loadSea(seaSelect.value));
   seaRefresh.addEventListener('click', () => loadSea(seaSelect.value, true));
 
-  // 候補一覧・地図と連動させるための公開関数
   window.selectSeaSpot = (spotKey, scroll = false) => {
     if (!SP[spotKey]) return;
     loadSea(spotKey);
     if (scroll) document.querySelector('#h-sea')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  // 既存 #rank のクリックや state.sel 変化を拾う軽量フック
   document.querySelector('#rank')?.addEventListener('click', () => {
     setTimeout(() => {
       const selKey = typeof state !== 'undefined' && state.sel;
@@ -811,26 +828,18 @@ start();
     }, 0);
   });
 
-  // 画面リサイズ時にグラフを再描画
   window.addEventListener('resize', () => {
-    if (lastSpotKey) {
-      const raw = localStorage.getItem(`sea-w-${lastSpotKey}`);
-      const mRaw = localStorage.getItem(`sea-m-${lastSpotKey}`);
-      if (!raw || !mRaw) return;
-      try {
-        const w = JSON.parse(raw).data, m = JSON.parse(mRaw).data;
-        const nowIso = w.current?.time || '';
-        const wTimes = w.hourly?.time || [];
-        const startIdx = Math.max(0, wTimes.findIndex(t => t >= nowIso));
-        const mMap = new Map((m.hourly?.time || []).map((t, i) => [t, m.hourly?.sea_level_height_msl?.[i]]));
-        const sliceTimes = wTimes.slice(startIdx, startIdx + 24);
-        const sliceHeights = sliceTimes.map(t => mMap.get(t) ?? null);
-        drawTideChart(sliceTimes, sliceHeights, nowIso);
-      } catch (e) {}
-    }
+    if (!lastSpotKey) return;
+    const raw = localStorage.getItem(`sea-w-${lastSpotKey}`);
+    const mRaw = localStorage.getItem(`sea-m-${lastSpotKey}`);
+    if (!raw || !mRaw) return;
+    try {
+      const w = JSON.parse(raw).data, m = JSON.parse(mRaw).data;
+      const { nowIso, sliceTimes, sliceHeights } = sliceSeaSeries(w, m);
+      drawTideChart(sliceTimes, sliceHeights, nowIso);
+    } catch (e) {}
   });
 
-  // 初期表示
   const initialKey = (typeof state !== 'undefined' && state.sel && SP[state.sel]) ? state.sel : SPOTS[0]?.k;
   loadSea(initialKey);
 })();
