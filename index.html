@@ -126,7 +126,8 @@ details summary{cursor:pointer;color:var(--accent);font-size:14px}
 .pin-sel{outline:3px solid var(--ink);outline-offset:1px}
 .leaflet-popup-content{font-family:var(--font);font-size:13px;line-height:1.5;margin:10px 12px}
 .leaflet-popup-content b{font-size:14px}
-.popup-btn{display:inline-block;margin-top:6px;padding:3px 9px;border-radius:6px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;font-size:12px}
+.pop-tide{margin-top:6px;padding-top:6px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.popup-btn{display:inline-block;margin:8px 6px 0 0;padding:8px 12px;border-radius:6px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;font-size:12px}
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]) .leaflet-tile-pane{filter:brightness(.82) contrast(1.08) hue-rotate(180deg) invert(1)}
 }
@@ -225,7 +226,7 @@ footer ul{margin:6px 0 0;padding-left:1.2em}
   </section>
 
   <section aria-labelledby="h-map">
-    <div class="sechead"><div><h2 id="h-map">位置関係</h2><p>番号は上の一覧と同じです。ピンを押すと詳細が出ます。</p></div></div>
+    <div class="sechead"><div><h2 id="h-map">位置関係</h2><p>番号は上の一覧と同じです。ピンや灰色の点を押すと、その場所の潮位が出て、下の潮位グラフも切り替わります。</p></div></div>
     <div class="map-box"><div id="map" role="region" aria-label="釣り場の地図"></div></div>
     <p class="cap">OpenStreetMapの地図上に、各ポイントの緯度・経度からピンを表示しています。小さい灰色の点は、この条件では記録のない場所です。</p>
   </section>
@@ -441,6 +442,16 @@ function initMap() {
   }).addTo(leafMap);
   markerLayer = L.layerGroup().addTo(leafMap);
 }
+// 吹き出しに潮位を足し、開いたら下の潮位グラフもその場所に切り替える
+function bindSpotPopup(marker, k, headHtml, extraButton) {
+  const label = () => window.Tide && Tide.baseFor(SP[k].lat, SP[k].lon) ? '潮位グラフを見る' : '風・気温を見る';
+  marker.bindPopup(() =>
+    headHtml + (typeof window.seaTideHtml === 'function' ? window.seaTideHtml(k) : '') +
+    '<button type="button" class="popup-btn" data-sea="' + esc(k) + '">' + label() + '</button>' + extraButton);
+  marker.on('popupopen', () => {
+    if (typeof window.selectSeaSpot === 'function') window.selectSeaSpot(k, false);
+  });
+}
 function updateMap(list) {
   if (!leafMap || !markerLayer) return;
   markerLayer.clearLayers();
@@ -456,7 +467,7 @@ function updateMap(list) {
       iconAnchor: [12, 12]
     });
     const m = L.marker([s.lat, s.lon], {icon, zIndexOffset: -100});
-    m.bindPopup('<b>' + esc(s.n) + '</b><br><span style="color:var(--ink2)">この条件では記録なし</span>');
+    bindSpotPopup(m, s.k, '<b>' + esc(s.n) + '</b><br><span style="color:var(--ink2)">この条件では記録なし</span>', '');
     m.addTo(markerLayer);
   }
 
@@ -475,9 +486,9 @@ function updateMap(list) {
     const summaryLine = st.att.length
       ? '釣行 ' + st.att.length + '回中 ' + st.hits.length + '回で釣果' + (st.hits.length ? '（平均 ' + (Math.round(st.avg * 10) / 10) + '匹）' : '')
       : 'まわりの人の釣果・話のみ';
-    m.bindPopup(
+    bindSpotPopup(m, s.k,
       '<div><b>' + (i + 1) + '. ' + esc(s.n) + '</b></div>' +
-      '<div>' + GLYPH[st.rank] + ' ' + RLABEL[st.rank] + ' ' + esc(summaryLine) + '</div>' +
+      '<div>' + GLYPH[st.rank] + ' ' + RLABEL[st.rank] + ' ' + esc(summaryLine) + '</div>',
       '<button type="button" class="popup-btn" data-jump="' + esc(s.k) + '">一覧の行へ移動</button>'
     );
     m.addTo(markerLayer);
@@ -555,6 +566,11 @@ document.addEventListener('click', e => {
   if (jump) {
     if (leafMap) leafMap.closePopup();
     pick(jump.dataset.jump);
+    return;
+  }
+  const sea = e.target.closest('button[data-sea]');
+  if (sea) {
+    if (typeof window.selectSeaSpot === 'function') window.selectSeaSpot(sea.dataset.sea, true);
     return;
   }
   const b = e.target.closest('button[data-m],button[data-sp]');
@@ -867,6 +883,17 @@ start();
     seaCanvas.addEventListener('pointerdown', hover);
     seaCanvas.addEventListener('pointerleave', () => drawTideChart(lastTide));
   }
+
+  // 地図の吹き出し用：今の潮位と、次の満潮・干潮
+  window.seaTideHtml = spotKey => {
+    const spot = SP[spotKey];
+    if (!spot) return '';
+    const tide = buildTide(spot, Date.now());
+    if (!tide) return `<div class="pop-tide">潮位：${window.Tide ? '対象外（近くに基準地点がありません）' : '計算できません'}</div>`;
+    const next = tide.ext.filter(e => e.ms > tide.now).slice(0, 2);
+    return `<div class="pop-tide"><b>今の潮位 ${cmText(tide.cur)}</b>（${tide.rising ? '上げ潮' : '下げ潮'}）` +
+      next.map(e => `<br>${e.kind} ${e.ms >= tide.today + DAY ? 'あす ' : ''}${hm(e.ms)}（${cmText(e.cm)}）`).join('') + '</div>';
+  };
 
   window.selectSeaSpot = (spotKey, scroll = false) => {
     if (!SP[spotKey]) return;
