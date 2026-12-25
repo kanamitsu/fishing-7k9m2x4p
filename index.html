@@ -137,15 +137,18 @@ details summary{cursor:pointer;color:var(--accent);font-size:14px}
   /* 海況パネル用CSS */
   .sea-box{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
   .sea-head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
-  .sea-pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
-  .sea-pick select{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
-  .sea-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+  .sea-pick{min-width:0;max-width:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+  .sea-pick select{max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+  .sea-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
   .sea-card{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}
   .sea-card .k{font-size:12px;color:var(--ink2)}
   .sea-card .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
   .sea-card .s{font-size:12px;color:var(--muted)}
   .sea-chart-wrap{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}
-  #sea-chart{display:block;width:100%;height:190px}
+  #sea-chart{display:block;width:100%;height:240px;touch-action:pan-y}
+  .sea-days{display:flex;flex-direction:column;gap:4px;font-size:14px;font-variant-numeric:tabular-nums}
+  .sea-days div{display:flex;flex-wrap:wrap;gap:2px 14px}
+  .sea-days b{min-width:5.5em}
   .sea-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
   .sea-table{width:100%;border-collapse:collapse;font-size:13px;min-width:540px}
   .sea-table th,.sea-table td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -230,7 +233,7 @@ footer ul{margin:6px 0 0;padding-left:1.2em}
     <div class="sechead">
       <div>
         <h2 id="h-sea">潮位・風速（選択中の場所・参考）</h2>
-        <p id="sea-sub">場所を選ぶと現在の風速・風向と潮位推移を表示します。</p>
+        <p id="sea-sub">場所を選ぶと、潮位と満潮・干潮、風と気温を表示します。</p>
       </div>
       <div class="sea-pick">
         <label for="sea-spot">場所</label>
@@ -242,16 +245,17 @@ footer ul{margin:6px 0 0;padding-left:1.2em}
     <div class="sea-box" id="sea-panel">
       <div class="sea-cards" id="sea-cards">
         <div class="sea-card"><div class="k">風速 / 風向</div><div class="v">—</div><div class="s">未取得</div></div>
-        <div class="sea-card"><div class="k">潮位（MSL・参考）</div><div class="v">—</div><div class="s">未取得</div></div>
-        <div class="sea-card"><div class="k">モデル上の変化</div><div class="v">—</div><div class="s">24時間内</div></div>
+        <div class="sea-card"><div class="k">潮位（今）</div><div class="v">—</div><div class="s">未取得</div></div>
+        <div class="sea-card"><div class="k">次の満潮・干潮</div><div class="v">—</div><div class="s">未取得</div></div>
         <div class="sea-card"><div class="k">気温</div><div class="v">—</div><div class="s">地上2m</div></div>
       </div>
       <div class="sea-chart-wrap">
-        <canvas id="sea-chart" height="190" aria-label="24時間潮位グラフ（モデル参考）"></canvas>
+        <canvas id="sea-chart" height="240" role="img" aria-label="24時間の潮位グラフ"></canvas>
       </div>
+      <div class="sea-days" id="sea-days"></div>
       <div class="sea-scroll"><table class="sea-table" id="sea-table"></table></div>
       <p class="cap" id="sea-note">
-        データ取得元: Open-Meteo（モデル値・MSL基準）。瀬戸内海の内湾や港湾では、満潮・干潮の時刻や高さが実測・潮見表と大きくズレることがあります。正確な潮汐は外部の潮見表で確認してください。
+        潮位は、<a href="https://www.data.jma.go.jp/kaiyou/db/tide/suisan/" target="_blank" rel="noopener">気象庁「潮位表」</a>を加工した計算値です（高さは潮見表と同じ、潮位表基準面からのcm）。牛窓・日生・赤穂の周辺は、三蟠（旭川河口）と姫路の間を按分した目安です。川の上流側では、満潮・干潮が表示より遅れます。気圧や風、川の増水による上下は入りません。安全にかかわる判断には使わないでください。風・気温：Open-Meteo（予報モデルの値）。
       </p>
     </div>
   </section>
@@ -573,19 +577,31 @@ $('#near').addEventListener('change', e => { state.near = e.target.checked; stat
 $('#sort').addEventListener('change', e => { state.sort = e.target.value; save(); render(); });
 start();
 </script>
+  <script src="tide.js?v=20261226"></script>
   <script>
 (() => {
   const seaSelect = document.querySelector('#sea-spot');
   const seaCards = document.querySelector('#sea-cards');
   const seaTable = document.querySelector('#sea-table');
   const seaSub = document.querySelector('#sea-sub');
+  const seaDays = document.querySelector('#sea-days');
+  const seaCanvas = document.querySelector('#sea-chart');
   const seaRefresh = document.querySelector('#sea-refresh');
   const seaTideLink = document.querySelector('#sea-tide-link');
   if (!seaSelect || !seaCards || !seaTable || typeof SPOTS === 'undefined' || typeof SP === 'undefined') return;
 
   const TTL_MS = 15 * 60 * 1000;
+  const HOUR = 3600000, DAY = 24 * HOUR;
   const DIRS = ['北','北北東','北東','東北東','東','東南東','南東','南南東','南','南南西','南西','西南西','西','西北西','北西','北北西'];
   const degToDir = deg => deg == null ? '—' : DIRS[Math.round(((deg % 360) + 360) % 360 / 22.5) % 16];
+
+  // 端末の時計の地域設定によらず、日本時間で表示する
+  const p2 = n => String(n).padStart(2, '0');
+  const jst = ms => new Date(ms + 9 * HOUR);
+  const hm = ms => { const d = jst(Math.round(ms / 60000) * 60000); return `${d.getUTCHours()}:${p2(d.getUTCMinutes())}`; };
+  const isoHour = ms => jst(ms).toISOString().slice(0, 13) + ':00';
+  const dayStart = ms => Math.floor((ms + 9 * HOUR) / DAY) * DAY - 9 * HOUR;
+  const cmText = v => `${Math.round(v)}cm`.replace('-', '−');
 
   seaSelect.innerHTML = SPOTS.map(s =>
     `<option value="${esc(s.k)}">${esc(s.n)}（${esc(s.a)}）</option>`
@@ -615,128 +631,194 @@ start();
     return data;
   }
 
-  function sliceSeaSeries(w, m) {
-    const nowIso = w.current?.time || '';
-    const nowHourKey = nowIso.slice(0, 13);
-    const wTimes = w.hourly?.time || [];
-    let startIdx = nowHourKey ? wTimes.findIndex(t => t.slice(0, 13) >= nowHourKey) : 0;
-    if (startIdx < 0) startIdx = 0;
-
-    const mTimes = m.hourly?.time || [];
-    const mMap = new Map(mTimes.map((t, i) => [t, m.hourly?.sea_level_height_msl?.[i]]));
-    const sliceTimes = wTimes.slice(startIdx, startIdx + 24);
-    const sliceHeights = sliceTimes.map(t => mMap.get(t) ?? null);
-    const curLevel = mMap.get(nowIso) ?? mMap.get(`${nowHourKey}:00`) ?? sliceHeights.find(v => v != null) ?? null;
-
-    return { nowIso, startIdx, sliceTimes, sliceHeights, curLevel };
+  // 潮位（tide.js で計算。通信なし）
+  function buildTide(spot, now) {
+    const base = window.Tide ? Tide.baseFor(spot.lat, spot.lon) : null;
+    if (!base) return null;
+    const from = Math.floor(now / HOUR) * HOUR, to = from + DAY, today = dayStart(now);
+    return {
+      base, now, from, to, today,
+      cur: Tide.height(base, now),
+      rising: Tide.height(base, now + 5 * 60000) > Tide.height(base, now - 5 * 60000),
+      curve: Tide.series(base, from, to, 10),
+      ext: Tide.extrema(base, today, today + 3 * DAY),
+    };
   }
 
-  function findExtrema(times, heights) {
-    const out = [];
-    for (let i = 1; i < heights.length - 1; i++) {
-      const prev = heights[i - 1], cur = heights[i], next = heights[i + 1];
-      if (prev == null || cur == null || next == null) continue;
-      if (cur > prev && cur >= next) out.push({ t: times[i], h: cur, kind: '山（参考）' });
-      else if (cur < prev && cur <= next) out.push({ t: times[i], h: cur, kind: '谷（参考）' });
-    }
-    return out;
-  }
-
-  function drawTideChart(times, heights, nowIso) {
-    const canvas = document.querySelector('#sea-chart');
-    if (!canvas || !times.length) return;
-
+  // hoverMs：グラフを指・マウスでなぞっている位置の時刻（なければ null）
+  function drawTideChart(tide, hoverMs = null) {
+    if (!seaCanvas) return;
     const dpr = window.devicePixelRatio || 1;
-    const cssW = canvas.clientWidth || 640;
-    const cssH = canvas.clientHeight || 190;
-    canvas.width = Math.round(cssW * dpr);
-    canvas.height = Math.round(cssH * dpr);
-
-    const ctx = canvas.getContext('2d');
+    const cssW = seaCanvas.clientWidth || 640;
+    const cssH = seaCanvas.clientHeight || 220;
+    seaCanvas.width = Math.round(cssW * dpr);
+    seaCanvas.height = Math.round(cssH * dpr);
+    const ctx = seaCanvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cssW, cssH);
 
     const cs = getComputedStyle(document.documentElement);
-    const accent = cs.getPropertyValue('--accent').trim() || '#1c5cab';
-    const line = cs.getPropertyValue('--line').trim() || '#d5dde3';
-    const ink2 = cs.getPropertyValue('--ink2').trim() || '#4a5d6a';
-
-    const valid = heights.filter(v => v != null);
-    if (!valid.length) return;
-
-    const pad = { top: 16, right: 14, bottom: 26, left: 48 };
-    const plotW = cssW - pad.left - pad.right;
-    const plotH = cssH - pad.top - pad.bottom;
-
-    let minV = Math.min(...valid);
-    let maxV = Math.max(...valid);
-    if (maxV - minV < 0.2) { minV -= 0.1; maxV += 0.1; }
-    const margin = (maxV - minV) * 0.12;
-    minV -= margin;
-    maxV += margin;
-
-    const xAt = i => pad.left + (times.length === 1 ? 0 : (i / (times.length - 1)) * plotW);
-    const yAt = v => pad.top + (1 - (v - minV) / (maxV - minV)) * plotH;
-
-    ctx.strokeStyle = line;
-    ctx.fillStyle = ink2;
+    const color = (name, fallback) => cs.getPropertyValue(name).trim() || fallback;
+    const accent = color('--accent', '#1c5cab'), line = color('--line', '#d5dde3');
+    const ink = color('--ink', '#0f2230'), ink2 = color('--ink2', '#4a5d6a');
+    const bg = color('--bg', '#eef2f5'), surface = color('--surface', '#fbfcfc');
     ctx.font = '11px sans-serif';
+
+    if (!tide) {
+      ctx.fillStyle = ink2;
+      ctx.textAlign = 'center';
+      ctx.fillText(window.Tide ? 'この場所は潮位の対象外です' : '潮位の計算ファイル（tide.js）を読み込めませんでした', cssW / 2, cssH / 2);
+      seaCanvas.setAttribute('aria-label', '潮位グラフ（表示できません）');
+      return;
+    }
+
+    const { from, to, now, curve } = tide;
+    const pad = { top: 40, right: 16, bottom: 58, left: 48 };
+    const plotW = cssW - pad.left - pad.right, plotH = cssH - pad.top - pad.bottom;
+    const vals = curve.map(p => p.cm);
+    let minV = Math.min(...vals), maxV = Math.max(...vals);
+    if (maxV - minV < 20) { minV -= 5; maxV += 5; }
+    const xAt = ms => pad.left + (ms - from) / (to - from) * plotW;
+    const yAt = v => pad.top + (1 - (v - minV) / (maxV - minV)) * plotH;
+    const bottom = cssH - 24;
+
+    // 横の目盛り線
+    const range = maxV - minV, step = range > 120 ? 50 : range > 50 ? 20 : 10;
     ctx.lineWidth = 1;
-    for (let g = 0; g <= 3; g++) {
-      const val = minV + ((maxV - minV) * g) / 3;
-      const y = yAt(val);
-      ctx.beginPath();
-      ctx.moveTo(pad.left, y);
-      ctx.lineTo(cssW - pad.right, y);
-      ctx.stroke();
-      ctx.fillText(val.toFixed(2) + 'm', 4, y + 3);
+    ctx.textAlign = 'right';
+    for (let v = Math.ceil(minV / step) * step; v <= maxV; v += step) {
+      const y = Math.round(yAt(v)) + .5;
+      ctx.strokeStyle = line;
+      ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(cssW - pad.right, y); ctx.stroke();
+      ctx.fillStyle = ink2;
+      ctx.fillText(cmText(v), pad.left - 6, y + 4);
     }
 
+    // 時刻の目盛り（3時間おき。0時は日付を出す）
+    ctx.textAlign = 'center';
+    for (let ms = from; ms <= to; ms += HOUR) {
+      const h = jst(ms).getUTCHours();
+      if (h % 3) continue;
+      const x = Math.min(xAt(ms), cssW - 14);
+      ctx.fillStyle = ink2;
+      ctx.fillText(h === 0 ? `${jst(ms).getUTCDate()}日` : `${h}時`, x, cssH - 8);
+      if (h === 0) {
+        ctx.strokeStyle = line;
+        ctx.beginPath(); ctx.moveTo(x, pad.top); ctx.lineTo(x, bottom); ctx.stroke();
+      }
+    }
+
+    // 潮位の線
     ctx.beginPath();
-    let started = false;
-    heights.forEach((h, i) => {
-      if (h == null) return;
-      const x = xAt(i), y = yAt(h);
-      if (!started) { ctx.moveTo(x, y); started = true; }
-      else ctx.lineTo(x, y);
-    });
+    curve.forEach((p, i) => i ? ctx.lineTo(xAt(p.ms), yAt(p.cm)) : ctx.moveTo(xAt(p.ms), yAt(p.cm)));
     ctx.strokeStyle = accent;
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
     ctx.stroke();
+    ctx.lineTo(xAt(to), bottom);
+    ctx.lineTo(xAt(from), bottom);
+    ctx.closePath();
+    ctx.globalAlpha = .1;
+    ctx.fillStyle = accent;
+    ctx.fill();
+    ctx.globalAlpha = 1;
 
-    const firstValidIdx = heights.findIndex(v => v != null);
-    const lastValidIdx = heights.reduce((acc, v, i) => (v != null ? i : acc), -1);
-    if (firstValidIdx >= 0 && lastValidIdx >= firstValidIdx) {
-      ctx.lineTo(xAt(lastValidIdx), pad.top + plotH);
-      ctx.lineTo(xAt(firstValidIdx), pad.top + plotH);
-      ctx.closePath();
-      ctx.fillStyle = accent + '26';
-      ctx.fill();
-    }
+    const dot = (ms, cm) => {
+      ctx.beginPath(); ctx.arc(xAt(ms), yAt(cm), 6, 0, 7); ctx.fillStyle = bg; ctx.fill();
+      ctx.beginPath(); ctx.arc(xAt(ms), yAt(cm), 4, 0, 7); ctx.fillStyle = accent; ctx.fill();
+    };
 
+    // 今の時刻
+    const nx = xAt(now);
+    ctx.save();
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = ink2;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(nx, 14); ctx.lineTo(nx, bottom); ctx.stroke();
+    ctx.restore();
     ctx.fillStyle = ink2;
-    times.forEach((t, i) => {
-      if (i % 3 !== 0 && i !== times.length - 1) return;
-      const x = xAt(i);
-      ctx.fillText(t.slice(11, 16), x - 14, cssH - 7);
-    });
+    ctx.textAlign = 'left';
+    ctx.fillText('今', nx + 4, 12);
 
-    const nowHourKey = nowIso.slice(0, 13);
-    const nowIdx = times.findIndex(t => t.slice(0, 13) >= nowHourKey);
-    if (nowIdx >= 0) {
-      const x = xAt(nowIdx);
-      ctx.save();
-      ctx.setLineDash([4, 3]);
-      ctx.strokeStyle = ink2;
-      ctx.beginPath();
-      ctx.moveTo(x, pad.top);
-      ctx.lineTo(x, pad.top + plotH);
-      ctx.stroke();
-      ctx.restore();
+    // 満潮・干潮の印
+    const shown = tide.ext.filter(e => e.ms >= from && e.ms <= to);
+    ctx.textAlign = 'center';
+    for (const e of shown) {
+      dot(e.ms, e.cm);
+      const x = Math.min(Math.max(xAt(e.ms), pad.left + 28), cssW - 34), y = yAt(e.cm), high = e.kind === '満潮';
+      ctx.fillStyle = ink;
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText(`${e.kind} ${hm(e.ms)}`, x, high ? y - 21 : y + 18);
+      ctx.fillStyle = ink2;
+      ctx.font = '11px sans-serif';
+      ctx.fillText(cmText(e.cm), x, high ? y - 9 : y + 30);
     }
+
+    // なぞった位置の潮位
+    if (hoverMs != null) {
+      const v = Tide.height(tide.base, hoverMs), x = xAt(hoverMs), text = `${hm(hoverMs)}　${cmText(v)}`;
+      ctx.strokeStyle = ink2;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, pad.top - 18); ctx.lineTo(x, bottom); ctx.stroke();
+      dot(hoverMs, v);
+      ctx.font = 'bold 12px sans-serif';
+      const w = ctx.measureText(text).width + 16, bx = Math.min(Math.max(x - w / 2, 2), cssW - w - 2);
+      ctx.fillStyle = surface;
+      ctx.fillRect(bx, 1, w, 22);
+      ctx.strokeStyle = line;
+      ctx.strokeRect(bx + .5, 1.5, w - 1, 21);
+      ctx.fillStyle = ink;
+      ctx.textAlign = 'center';
+      ctx.fillText(text, bx + w / 2, 16);
+    }
+    seaCanvas.setAttribute('aria-label', '24時間の潮位グラフ。' + shown.map(e => `${e.kind} ${hm(e.ms)} ${cmText(e.cm)}`).join('、'));
+  }
+
+  // カード・きょうあすの満干・表。w（風・気温）は取得前なら null
+  function renderSea(spot, tide, w, weatherNote) {
+    const curWind = w?.current?.wind_speed_10m;
+    const curDeg = w?.current?.wind_direction_10m;
+    const curTemp = w?.current?.temperature_2m;
+    const next = tide ? tide.ext.filter(e => e.ms > tide.now) : [];
+    const offText = window.Tide ? 'この場所は対象外' : '計算できません';
+    const card = (k, v, s) => `<div class="sea-card"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+
+    seaCards.innerHTML =
+      card('潮位（今）', tide ? cmText(tide.cur) : '—', tide ? (tide.rising ? '上げ潮（満ちる途中）' : '下げ潮（引く途中）') : offText) +
+      card('次の満潮・干潮', next[0] ? `${next[0].kind} ${hm(next[0].ms)}` : '—',
+        next[0] ? `${cmText(next[0].cm)}${next[1] ? `／その次 ${next[1].kind} ${hm(next[1].ms)}・${cmText(next[1].cm)}` : ''}` : offText) +
+      card('風速 / 風向', curWind != null ? curWind.toFixed(1) + ' m/s' : '—', w ? `${degToDir(curDeg)}（${curDeg != null ? Math.round(curDeg) + '°' : '—'}）` : weatherNote) +
+      card('気温', curTemp != null ? curTemp.toFixed(1) + ' ℃' : '—', w ? '地上2m' : weatherNote);
+
+    if (seaDays) {
+      seaDays.innerHTML = !tide ? '' : ['きょう', 'あす'].map((label, i) => {
+        const start = tide.today + i * DAY, d = jst(start);
+        const list = tide.ext.filter(e => e.ms >= start && e.ms < start + DAY);
+        return `<div><b>${label} ${d.getUTCMonth() + 1}/${d.getUTCDate()}</b>` +
+          list.map(e => `<span>${e.kind} ${hm(e.ms)}（${cmText(e.cm)}）</span>`).join('') + '</div>';
+      }).join('');
+    }
+
+    const first = Math.floor((tide?.now ?? Date.now()) / HOUR) * HOUR;
+    const wIdx = new Map((w?.hourly?.time || []).map((t, i) => [t, i]));
+    const rows = Array.from({ length: 24 }, (_, i) => {
+      const ms = first + i * HOUR, t = isoHour(ms), wi = wIdx.get(t);
+      const ws = w?.hourly?.wind_speed_10m?.[wi], wd = w?.hourly?.wind_direction_10m?.[wi];
+      return `<tr>
+          <td>${t.replace('T', ' ').slice(5, 16)}</td>
+          <td>${tide ? cmText(Tide.height(tide.base, ms)) : '—'}</td>
+          <td>${ws != null ? ws.toFixed(1) + ' m/s' : '—'}</td>
+          <td>${degToDir(wd)}</td>
+        </tr>`;
+    }).join('');
+    seaTable.innerHTML = `
+        <thead><tr><th>時刻</th><th>潮位</th><th>風速</th><th>風向</th></tr></thead>
+        <tbody>${rows}</tbody>
+      `;
   }
 
   let lastSpotKey = null;
+  let lastTide = null;
 
   async function loadSea(spotKey, force = false) {
     const spot = SP[spotKey] || SPOTS[0];
@@ -744,76 +826,47 @@ start();
     lastSpotKey = spot.k;
     seaSelect.value = spot.k;
     updateTideLink(spot);
-    seaSub.textContent = `${spot.n}（${spot.lat.toFixed(4)}, ${spot.lon.toFixed(4)}）の海況を取得中…`;
+
+    // 潮位は計算だけなので、風・気温を待たずに先に出す
+    const tide = lastTide = buildTide(spot, Date.now());
+    const head = `${spot.n}（${spot.a}）｜` + (tide ? `潮位の基準：${tide.base.label}` :
+      window.Tide ? '近くに潮位の基準地点がないため、潮位は表示しません' : '潮位の計算ファイルを読み込めませんでした');
+    renderSea(spot, tide, null, '取得中…');
+    drawTideChart(tide);
+    seaSub.textContent = head;
 
     const weatherUrl =
       `https://api.open-meteo.com/v1/forecast?latitude=${spot.lat}&longitude=${spot.lon}` +
       `&current=temperature_2m,wind_speed_10m,wind_direction_10m` +
       `&hourly=temperature_2m,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&forecast_days=2&timezone=Asia%2FTokyo`;
-    const marineUrl =
-      `https://marine-api.open-meteo.com/v1/marine?latitude=${spot.lat}&longitude=${spot.lon}` +
-      `&hourly=sea_level_height_msl&forecast_days=2&timezone=Asia%2FTokyo`;
-
     try {
-      const [w, m] = await Promise.all([
-        fetchJsonWithCache(`sea-w-${spot.k}`, weatherUrl, force),
-        fetchJsonWithCache(`sea-m-${spot.k}`, marineUrl, force),
-      ]);
-
-      const { nowIso, startIdx, sliceTimes, sliceHeights, curLevel } = sliceSeaSeries(w, m);
-      const curWind = w.current?.wind_speed_10m;
-      const curDeg = w.current?.wind_direction_10m;
-      const curTemp = w.current?.temperature_2m;
-      const nextExt = findExtrema(sliceTimes, sliceHeights)[0];
-
-      seaCards.innerHTML = `
-        <div class="sea-card">
-          <div class="k">風速 / 風向</div>
-          <div class="v">${curWind != null ? curWind.toFixed(1) + ' m/s' : '—'}</div>
-          <div class="s">${degToDir(curDeg)}（${curDeg != null ? Math.round(curDeg) + '°' : '—'}）</div>
-        </div>
-        <div class="sea-card">
-          <div class="k">潮位（MSL・参考）</div>
-          <div class="v">${curLevel != null ? curLevel.toFixed(2) + ' m' : '—'}</div>
-          <div class="s">モデル推定値</div>
-        </div>
-        <div class="sea-card">
-          <div class="k">モデル上の変化</div>
-          <div class="v">${nextExt ? nextExt.kind : '—'}</div>
-          <div class="s">${nextExt ? nextExt.t.slice(11, 16) + ' / ' + nextExt.h.toFixed(2) + 'm' : '24時間内'}</div>
-        </div>
-        <div class="sea-card">
-          <div class="k">気温</div>
-          <div class="v">${curTemp != null ? curTemp.toFixed(1) + ' ℃' : '—'}</div>
-          <div class="s">地上2m</div>
-        </div>
-      `;
-
-      const rows = sliceTimes.map((t, i) => {
-        const ws = w.hourly?.wind_speed_10m?.[startIdx + i];
-        const wd = w.hourly?.wind_direction_10m?.[startIdx + i];
-        const lv = sliceHeights[i];
-        return `<tr>
-          <td>${esc(t.replace('T', ' ').slice(5, 16))}</td>
-          <td>${ws != null ? ws.toFixed(1) + ' m/s' : '—'}</td>
-          <td>${degToDir(wd)}</td>
-          <td>${lv != null ? lv.toFixed(2) + ' m' : '—'}</td>
-        </tr>`;
-      }).join('');
-
-      seaTable.innerHTML = `
-        <thead><tr><th>時刻</th><th>風速</th><th>風向</th><th>潮位(MSL・参考)</th></tr></thead>
-        <tbody>${rows}</tbody>
-      `;
-      seaSub.textContent = `${spot.n}（${spot.a}）｜更新: ${nowIso.replace('T', ' ') || '完了'}`;
-      drawTideChart(sliceTimes, sliceHeights, nowIso);
+      const w = await fetchJsonWithCache(`sea-w-${spot.k}`, weatherUrl, force);
+      if (lastSpotKey !== spot.k) return; // 待っている間に別の場所へ切り替わった
+      renderSea(spot, tide, w, '');
+      seaSub.textContent = `${head}｜風・気温の更新 ${(w.current?.time || '').slice(11, 16) || '完了'}`;
     } catch (err) {
-      seaSub.textContent = `${spot.n} の海況取得に失敗しました（${err.message}）`;
+      if (lastSpotKey !== spot.k) return;
+      renderSea(spot, tide, null, '取得できませんでした');
+      seaSub.textContent = `${head}｜風・気温を取得できませんでした（「更新」で取り直せます）`;
     }
   }
 
   seaSelect.addEventListener('change', () => loadSea(seaSelect.value));
   seaRefresh.addEventListener('click', () => loadSea(seaSelect.value, true));
+
+  if (seaCanvas) {
+    const PAD_L = 48, PAD_R = 16;
+    const hover = ev => {
+      if (!lastTide) return;
+      const box = seaCanvas.getBoundingClientRect();
+      const r = (ev.clientX - box.left - PAD_L) / (box.width - PAD_L - PAD_R);
+      const ms = lastTide.from + Math.min(Math.max(r, 0), 1) * DAY;
+      drawTideChart(lastTide, Math.round(ms / 600000) * 600000);
+    };
+    seaCanvas.addEventListener('pointermove', hover);
+    seaCanvas.addEventListener('pointerdown', hover);
+    seaCanvas.addEventListener('pointerleave', () => drawTideChart(lastTide));
+  }
 
   window.selectSeaSpot = (spotKey, scroll = false) => {
     if (!SP[spotKey]) return;
@@ -828,17 +881,7 @@ start();
     }, 0);
   });
 
-  window.addEventListener('resize', () => {
-    if (!lastSpotKey) return;
-    const raw = localStorage.getItem(`sea-w-${lastSpotKey}`);
-    const mRaw = localStorage.getItem(`sea-m-${lastSpotKey}`);
-    if (!raw || !mRaw) return;
-    try {
-      const w = JSON.parse(raw).data, m = JSON.parse(mRaw).data;
-      const { nowIso, sliceTimes, sliceHeights } = sliceSeaSeries(w, m);
-      drawTideChart(sliceTimes, sliceHeights, nowIso);
-    } catch (e) {}
-  });
+  window.addEventListener('resize', () => { if (lastSpotKey) drawTideChart(lastTide); });
 
   const initialKey = (typeof state !== 'undefined' && state.sel && SP[state.sel]) ? state.sel : SPOTS[0]?.k;
   loadSea(initialKey);
